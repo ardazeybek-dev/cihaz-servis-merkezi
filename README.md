@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/actions/workflows/ci.yml/badge.svg)](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/actions/workflows/ci.yml)
 
-Ölçüm cihazı satan bir firmanın müşteri tarafı için örnek uygulama. **ASP.NET Core 10 (Razor Pages) + MS SQL Server + EF Core**, IIS/Plesk'e kurulacak biçimde hazırlandı. Tüm veriler örnektir, gerçek bir firmaya ait değildir.
+Ölçüm cihazları için garanti, servis ve eğitim portalı. **ASP.NET Core 10 (Razor Pages) + MS SQL Server + EF Core**, IIS/Plesk'e kurulacak biçimde hazırlandı. Tüm veriler örnektir, gerçek bir firmaya ait değildir.
 
 *English summary at the bottom.*
 
@@ -152,7 +152,7 @@ docker compose up -d --build
 
 ## English summary
 
-Sample customer-facing app for a measurement-device vendor, built on **ASP.NET Core 10 Razor Pages, MS SQL Server and EF Core**, ready for IIS/Plesk hosting. All data is fictional. Live demo: https://130-94-1-165.sslip.io, 2-minute walkthrough video: [release "tanitim"](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim).
+Warranty, service and training portal for measuring devices, built on **ASP.NET Core 10 Razor Pages, MS SQL Server and EF Core**, ready for IIS/Plesk hosting. All data is fictional. Live demo: https://130-94-1-165.sslip.io, 2-minute walkthrough video: [release "tanitim"](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim).
 
 - **Warranty lookup** by serial number with input normalisation, per-IP rate limiting, honeypot field and no personal data in responses.
 - **Service tickets**: anonymous form, attachments validated by file signature, privacy-notice consent with version, collision-free ticket numbers, assignment rules, e-mail notifications via Hangfire + MailKit.
