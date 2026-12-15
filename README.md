@@ -8,7 +8,8 @@
 
 ## Canlı demo ve tanıtım videosu
 
-- Canlı demo: https://cihaz-servis-merkezi.onrender.com (demo hesapları giriş sayfasında, veriler sunucu her yeniden başladığında örnek hâline döner)
+- Canlı demo: https://cihazservis.runasp.net (Windows IIS + MS SQL Server; demo hesapları giriş sayfasında, ücretsiz barındırmada e-posta gönderilmez)
+- Yedek demo (Linux, SQLite): https://cihaz-servis-merkezi.onrender.com
 - 2 dakikalık ekran kaydı: garanti sorgusu → servis talebi → e-posta → yönetimde durum değişikliği → durum sorgusu ve kilit → ileri sarılamayan eğitim videosu → quiz → karekodlu sertifika
 
 [![Tanıtım videosu](docs/tanitim.jpg)](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim)
@@ -170,7 +171,7 @@ docker compose up -d --build
 
 ## English summary
 
-Warranty, service and training portal for measuring devices, built on **ASP.NET Core 10 Razor Pages, MS SQL Server and EF Core**, ready for IIS/Plesk hosting. All data is fictional. Live demo: https://cihaz-servis-merkezi.onrender.com, 2-minute walkthrough video: [release "tanitim"](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim).
+Warranty, service and training portal for measuring devices, built on **ASP.NET Core 10 Razor Pages, MS SQL Server and EF Core**, ready for IIS/Plesk hosting. All data is fictional. Live demo: https://cihazservis.runasp.net, 2-minute walkthrough video: [release "tanitim"](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim).
 
 - **Warranty lookup** by serial number with input normalisation, per-IP rate limiting, honeypot field and no personal data in responses.
 - **Service tickets**: anonymous form, attachments validated by file signature, privacy-notice consent with version, collision-free ticket numbers, assignment rules, e-mail notifications via Hangfire + MailKit.
