@@ -118,7 +118,7 @@ Canlı demo, Render'ın ücretsiz planında tek konteyner olarak çalışır. `r
 1. Render'da GitHub ile giriş yapın, **New → Blueprint** deyip bu depoyu seçin.
 2. `Guvenlik__IpOzetAnahtari` ve `Guvenlik__MedyaImzaAnahtari` otomatik üretilir. Sertifika karekodu `RENDER_EXTERNAL_URL` adresini kullanır.
 
-- Servis 15 dakika boşta kalınca uyur. İlk istek yaklaşık 1 dakika sürer.
+- Ücretsiz servis 15 dakika boşta kalınca uyur ve uyanması yaklaşık 1 dakika sürer. Bunu önlemek için `.github/workflows/uyanik-tut.yml` 10 dakikada bir `/saglik` adresine istek atar. Depo değişkeni `DEMO_URL` demo adresine ayarlanmalıdır (`gh variable set DEMO_URL --body https://<servis>.onrender.com`). Kesintisiz çalışma ayda ~744 saat tutar, ücretsiz kota 750 saattir.
 - Her açılışta veritabanı sıfırdan kurulur, demo verisi yeniden yüklenir. Açılan talepler ve yüklenen ekler kalıcı değildir.
 - SMTP yoktur. E-posta gönderimi arka planda denenir, hata yalnız loglanır, talep oluşturmayı engellemez.
 
