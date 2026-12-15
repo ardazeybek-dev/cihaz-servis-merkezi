@@ -1,0 +1,42 @@
+# Free single-container demo: SQLite instead of SQL Server, no Hangfire, no SMTP.
+# The database is created and seeded on every start, so each cold start is a fresh demo.
+# Production and the full demo stack use the regular Dockerfile + deploy/docker-compose.yml.
+
+FROM debian:bookworm-slim AS medya
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+WORKDIR /kaynak
+COPY scripts/medya-uret.sh scripts/
+COPY src/CihazServis.Infrastructure/Fonts/ src/CihazServis.Infrastructure/Fonts/
+RUN bash scripts/medya-uret.sh /medya
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS derleme
+WORKDIR /kaynak
+COPY Directory.Build.props ./
+COPY src/CihazServis.Application/CihazServis.Application.csproj src/CihazServis.Application/
+COPY src/CihazServis.Infrastructure/CihazServis.Infrastructure.csproj src/CihazServis.Infrastructure/
+COPY src/CihazServis.Web/CihazServis.Web.csproj src/CihazServis.Web/
+RUN dotnet restore src/CihazServis.Web/CihazServis.Web.csproj
+COPY src/ src/
+RUN dotnet publish src/CihazServis.Web/CihazServis.Web.csproj -c Release --no-restore -o /cikti
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+RUN mkdir -p /veri/ekler /veri/db /home/app/.aspnet/DataProtection-Keys \
+    && chown -R app:app /veri /home/app/.aspnet
+COPY --from=derleme /cikti .
+COPY --from=medya --chown=app:app /medya /veri/medya
+USER app
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    Kestrel__AddServerHeader=false \
+    Depolama__Klasor=/veri/ekler \
+    Medya__Klasor=/veri/medya \
+    Veritabani__Saglayici=Sqlite \
+    ConnectionStrings__Veritabani="Data Source=/veri/db/demo.db" \
+    Veritabani__OtomatikMigration=true \
+    Veritabani__DemoVerisi=true \
+    Hangfire__Etkin=false \
+    Guvenlik__TumVekillereGuven=true \
+    HizSiniri__Form__Limit=10
+EXPOSE 8080
+# The host gives the port in PORT and the public address in RENDER_EXTERNAL_URL (QR codes on certificates use it).
+ENTRYPOINT ["sh", "-c", "export ASPNETCORE_HTTP_PORTS=\"${PORT:-8080}\"; export Uygulama__GenelAdres=\"${Uygulama__GenelAdres:-${RENDER_EXTERNAL_URL:-http://localhost:${PORT:-8080}}}\"; exec dotnet CihazServis.Web.dll"]

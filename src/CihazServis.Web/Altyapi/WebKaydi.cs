@@ -75,6 +75,13 @@ public static class WebKaydi
         {
             o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             o.ForwardLimit = 1;
+            // Adresi önceden bilinmeyen barındırma vekili (ücretsiz demo) için: son vekilin başlığına güvenilir.
+            if (config.GetValue("Guvenlik:TumVekillereGuven", false))
+            {
+                o.KnownIPNetworks.Clear();
+                o.KnownProxies.Clear();
+            }
+
             foreach (var vekil in config.GetSection("Guvenlik:VekilSunucular").Get<string[]>() ?? [])
             {
                 o.KnownProxies.Add(IPAddress.Parse(vekil));

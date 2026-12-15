@@ -1,6 +1,7 @@
 using CihazServis.Application.Ortak;
 using CihazServis.Application.Varliklar;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace CihazServis.Infrastructure.Veri;
 
@@ -32,7 +33,65 @@ public class UygulamaDbContext(DbContextOptions<UygulamaDbContext> options) : Db
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        b.HasDefaultSchema(Sema);
+        var sqlite = Database.IsSqlite();
+        if (!sqlite)
+        {
+            b.HasDefaultSchema(Sema);
+        }
+
         b.ApplyConfigurationsFromAssembly(typeof(UygulamaDbContext).Assembly);
+
+        if (sqlite)
+        {
+            // SQLite rowversion üretmez: damga uygulamada yazılır, eşzamanlılık denetimi yine çalışır.
+            b.Entity<DersIlerlemesi>().Property(x => x.SurumDamgasi).ValueGeneratedNever().IsConcurrencyToken();
+            b.Entity<ServisTalebi>().Property(x => x.SurumDamgasi).ValueGeneratedNever().IsConcurrencyToken();
+
+            // Denetim kısıtları T-SQL yazılı (LEN, [0-9] kalıbı); aynı kurallar uygulamada da denetlenir.
+            foreach (var tur in b.Model.GetEntityTypes())
+            {
+                foreach (var kisit in tur.GetCheckConstraints().ToList())
+                {
+                    tur.RemoveCheckConstraint(kisit.ModelName);
+                }
+            }
+        }
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder c)
+    {
+        if (Database.IsSqlite())
+        {
+            // SQLite DateTimeOffset'i metin tutar, sıralama ve karşılaştırma yanlış olur; sayı olarak saklanır.
+            c.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        DamgalariYenile();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        DamgalariYenile();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void DamgalariYenile()
+    {
+        if (!Database.IsSqlite())
+        {
+            return;
+        }
+
+        foreach (var e in ChangeTracker.Entries())
+        {
+            if (e.State is EntityState.Added or EntityState.Modified && e.Metadata.FindProperty("SurumDamgasi") is not null)
+            {
+                e.Property("SurumDamgasi").CurrentValue = Guid.NewGuid().ToByteArray();
+            }
+        }
     }
 }

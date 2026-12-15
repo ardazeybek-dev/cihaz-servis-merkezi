@@ -61,7 +61,15 @@ static async Task VeritabaniHazirla(WebApplication app)
     if (ayar.GetValue<bool>("OtomatikMigration"))
     {
         var db = scope.ServiceProvider.GetRequiredService<UygulamaDbContext>();
-        await db.Database.MigrateAsync();
+        if (db.Database.IsSqlite())
+        {
+            // Migration'lar SQL Server'a özgü; demo veritabanı modelden doğrudan kurulur.
+            await db.Database.EnsureCreatedAsync();
+        }
+        else
+        {
+            await db.Database.MigrateAsync();
+        }
     }
 
     if (ayar.GetValue<bool>("DemoVerisi"))
