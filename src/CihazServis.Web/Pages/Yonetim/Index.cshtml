@@ -2,6 +2,7 @@
 @model CihazServis.Web.Pages.Yonetim.IndexModel
 @using CihazServis.Application.Servis
 @using CihazServis.Application.Varliklar
+@inject IConfiguration Configuration
 @{
     ViewData["Title"] = "Talep kuyruğu";
     var tr = new System.Globalization.CultureInfo("tr-TR");
@@ -15,7 +16,10 @@
         @if (yonetici)
         {
             <a class="dugme ikincil kucuk" href="/yonetim/denetim">Denetim günlüğü</a>
-            <a class="dugme ikincil kucuk" href="/yonetim/hangfire">Arka plan işleri</a>
+            @if (CihazServis.Web.Altyapi.ArkaPlanKaydi.HangfireEtkin(Configuration))
+            {
+                <a class="dugme ikincil kucuk" href="@CihazServis.Web.Altyapi.ArkaPlanKaydi.PanoYolu">Arka plan işleri</a>
+            }
         }
     </p>
 </div>
