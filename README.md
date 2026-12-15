@@ -111,6 +111,24 @@ Gizli değerler depoda tutulmaz, sunucuda ortam değişkeni olarak verilir (`:` 
 
 `web.config` `inprocess` barındırma kullanır, `Server` başlığını kaldırır ve istek boyutunu 34 MB'a çıkarır (IIS varsayılanı 30 MB, form tek istekte 3 × 10 MB ek kabul eder).
 
+## Ücretsiz demo (Render)
+
+Canlı demo, Render'ın ücretsiz planında tek konteyner olarak çalışır. `render.yaml` ve `Dockerfile.demo` bunu kurar: SQL Server yerine SQLite (`Veritabani__Saglayici=Sqlite`), Hangfire kapalı, eğitim videoları imaj içinde ffmpeg ile üretilir.
+
+1. Render'da GitHub ile giriş yapın, **New → Blueprint** deyip bu depoyu seçin.
+2. `Guvenlik__IpOzetAnahtari` ve `Guvenlik__MedyaImzaAnahtari` otomatik üretilir. Sertifika karekodu `RENDER_EXTERNAL_URL` adresini kullanır.
+
+- Servis 15 dakika boşta kalınca uyur. İlk istek yaklaşık 1 dakika sürer.
+- Her açılışta veritabanı sıfırdan kurulur, demo verisi yeniden yüklenir. Açılan talepler ve yüklenen ekler kalıcı değildir.
+- SMTP yoktur. E-posta gönderimi arka planda denenir, hata yalnız loglanır, talep oluşturmayı engellemez.
+
+Yerelde aynı imajı denemek için:
+
+```bash
+docker build -f Dockerfile.demo -t csm-demo .
+docker run --rm -m 512m -p 8080:8080 -e Guvenlik__IpOzetAnahtari=$(openssl rand -hex 32) -e Guvenlik__MedyaImzaAnahtari=$(openssl rand -hex 32) csm-demo
+```
+
 ## Linux sunucuda demo (Docker)
 
 `deploy/` klasörü tek sunucuda SQL Server Express + uygulama + smtp4dev + Caddy (otomatik HTTPS) kurar. En az 2 GB RAM (4 GB önerilir).

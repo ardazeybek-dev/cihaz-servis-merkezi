@@ -1,0 +1,15 @@
+# Free public demo on Render (SQLite, demo data reset on every start).
+# Production setup with SQL Server and IIS is described in README.md.
+services:
+  - type: web
+    name: cihaz-servis-merkezi
+    runtime: docker
+    dockerfilePath: ./Dockerfile.demo
+    plan: free
+    healthCheckPath: /saglik
+    autoDeploy: true
+    envVars:
+      - key: Guvenlik__IpOzetAnahtari
+        generateValue: true
+      - key: Guvenlik__MedyaImzaAnahtari
+        generateValue: true
