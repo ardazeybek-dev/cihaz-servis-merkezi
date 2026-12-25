@@ -204,8 +204,9 @@ public sealed class ServisTalebiServisi(
         var temiz = string.Concat(yalin.Where(c => !char.IsControl(c) && c is not ('"' or '<' or '>' or '|' or ':' or '*' or '?')));
         if (temiz.Length > 120)
         {
+            // Uzantı da kullanıcıdan gelir: çok uzunsa korunmaz, ad düz kesilir.
             var uzanti = Path.GetExtension(temiz);
-            temiz = temiz[..(120 - uzanti.Length)] + uzanti;
+            temiz = uzanti.Length <= 10 ? temiz[..(120 - uzanti.Length)] + uzanti : temiz[..120];
         }
 
         return temiz.Length == 0 ? "dosya" : temiz;

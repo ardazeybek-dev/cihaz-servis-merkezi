@@ -135,7 +135,16 @@ public sealed class QuizServisi(IUygulamaDbContext db, TimeProvider saat, Egitim
             sifirlandi = true;
         }
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Aynı deneme aynı anda iki kez gönderildi: ilk yazılan sayılır, bu istekten hiçbir şey kaydedilmez.
+            return Sonuc<QuizSonucu>.Cakisma("denemeBitti", "Bu deneme daha önce gönderildi.");
+        }
+
         return Sonuc<QuizSonucu>.Tamam(new QuizSonucu(puan, gecti, dogruSayisi, deneme.SoruSayisi, kalanHak, sifirlandi, sertifikaNo));
     }
 

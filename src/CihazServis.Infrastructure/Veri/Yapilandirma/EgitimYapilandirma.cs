@@ -69,6 +69,9 @@ internal sealed class QuizDenemesiYapilandirma : IEntityTypeConfiguration<QuizDe
         e.ToTable("QuizDenemeleri");
         e.Property(x => x.Id).ValueGeneratedNever();
         e.Property(x => x.SoruDizilimi).HasMaxLength(2000).IsRequired();
+
+        // Deneme bir kez bitirilir: eşzamanlı ikinci cevap "Bitis IS NULL" koşuluna takılır.
+        e.Property(x => x.Bitis).IsConcurrencyToken();
         e.HasIndex(x => new { x.KullaniciId, x.DersId, x.Dongu });
         e.HasOne<Ders>().WithMany().HasForeignKey(x => x.DersId).OnDelete(DeleteBehavior.Restrict);
         e.HasOne<Kullanici>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Restrict);

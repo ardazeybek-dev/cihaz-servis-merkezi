@@ -77,9 +77,15 @@ public sealed class EgitimServisi(IUygulamaDbContext db, TimeProvider saat, IMed
 
         var ders = durum.Value.Ders;
         var i = await IlerlemeAsync(kullaniciId, dersId, ct);
+        var simdi = saat.GetUtcNow();
+
+        // Önceki oturumda gerçek süreden önde bildirilen saniyeler yeni oturuma taşınır. Sıfırlansaydı
+        // sayfayı art arda yenileyen biri her seferinde yeni bir tolerans alıp videoyu izlemeden bitirirdi.
+        i.OturumIzlenenSaniye = i.OturumBaslangic is { } onceki
+            ? Math.Max(0, i.OturumIzlenenSaniye - (simdi - onceki).TotalSeconds)
+            : 0;
         i.AktifOturum = Guid.NewGuid();
-        i.OturumBaslangic = saat.GetUtcNow();
-        i.OturumIzlenenSaniye = 0;
+        i.OturumBaslangic = simdi;
         await db.SaveChangesAsync(ct);
 
         var imza = imzalayici.Imzala(ders.MedyaAnahtari, kullaniciId);

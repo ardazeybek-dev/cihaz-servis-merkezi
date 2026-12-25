@@ -84,15 +84,32 @@ public static class TalepKonusuBilgi
     }
 }
 
-/// <summary>Hafta sonlarını ve sabit tarihli resmî tatilleri atlayan iş günü hesabı.</summary>
+/// <summary>
+/// Hafta sonlarını, sabit tarihli resmî tatilleri ve dinî bayramları atlayan iş günü hesabı.
+/// Arife ve 28 Ekim yarım gündür, iş günü sayılır.
+/// </summary>
 public static class IsGunuTakvimi
 {
     private static readonly (int Ay, int Gun)[] SabitTatiller =
         [(1, 1), (4, 23), (5, 1), (5, 19), (7, 15), (8, 30), (10, 29)];
 
+    /// <summary>
+    /// Bayramların ilk günü ve gün sayısı (Ramazan 3, Kurban 4). Tarihler ay takvimine bağlı olduğu için
+    /// hesaplanmaz, listeden okunur; listenin bittiği yıldan önce yeni yıllar eklenmelidir.
+    /// </summary>
+    private static readonly (DateOnly Ilk, int Gun)[] DiniBayramlar =
+    [
+        (new(2026, 3, 20), 3), (new(2026, 5, 27), 4),
+        (new(2027, 3, 9), 3), (new(2027, 5, 16), 4),
+        (new(2028, 2, 26), 3), (new(2028, 5, 5), 4),
+        (new(2029, 2, 14), 3), (new(2029, 4, 24), 4),
+        (new(2030, 2, 4), 3), (new(2030, 4, 13), 4),
+    ];
+
     public static bool IsGunuMu(DateOnly t)
         => t.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
-           && !SabitTatiller.Contains((t.Month, t.Day));
+           && !SabitTatiller.Contains((t.Month, t.Day))
+           && !DiniBayramlar.Any(b => t >= b.Ilk && t < b.Ilk.AddDays(b.Gun));
 
     /// <summary>Başlangıç gününü saymadan <paramref name="gun"/> iş günü ileri gider.</summary>
     public static DateOnly Ekle(DateOnly baslangic, int gun)

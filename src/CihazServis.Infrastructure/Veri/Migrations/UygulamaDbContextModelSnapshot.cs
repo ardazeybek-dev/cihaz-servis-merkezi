@@ -435,6 +435,7 @@ namespace CihazServis.Infrastructure.Veri.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("Bitis")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int>("DersId")
