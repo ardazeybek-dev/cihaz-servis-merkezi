@@ -23,8 +23,9 @@ internal sealed class ServisTalebiYapilandirma : IEntityTypeConfiguration<Servis
         e.Property(x => x.Durum).HasConversion<string>().HasMaxLength(20);
         e.HasIndex(x => new { x.Durum, x.HedefTarih });
         e.Property(x => x.Aciklama).HasMaxLength(2000).IsRequired();
-        e.Property(x => x.AdSoyad).HasMaxLength(150).IsRequired();
-        e.Property(x => x.KurumAdi).HasMaxLength(200);
+        // Personel bu iki alanda arar. Sunucunun varsayılan karşılaştırması "ipek" ile "İpek"i ayrı sayabilir.
+        e.Property(x => x.AdSoyad).HasMaxLength(150).IsRequired().UseCollation(UygulamaDbContext.TurkceKarsilastirma);
+        e.Property(x => x.KurumAdi).HasMaxLength(200).UseCollation(UygulamaDbContext.TurkceKarsilastirma);
         e.Property(x => x.Telefon).HasMaxLength(10).IsFixedLength().IsUnicode(false).IsRequired();
         e.Property(x => x.Eposta).HasMaxLength(254).IsRequired();
         e.Property(x => x.AydinlatmaSurumu).HasMaxLength(10).IsRequired();

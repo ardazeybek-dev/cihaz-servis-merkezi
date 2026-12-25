@@ -28,7 +28,7 @@ public static class AltyapiKaydi
                 : throw new InvalidOperationException("ConnectionStrings__Veritabani tanımlı değil.");
             if (sqlite)
             {
-                o.UseSqlite(baglanti);
+                o.UseSqlite(baglanti).AddInterceptors(new SqliteTurkceArama());
             }
             else
             {
