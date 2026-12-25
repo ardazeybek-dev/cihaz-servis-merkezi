@@ -1,4 +1,5 @@
-# Keeps the free Render demo awake (it sleeps after 15 idle minutes).
+# Wakes the free Render demo now and then (it sleeps after 15 idle minutes).
+# GitHub delays scheduled runs, often by hours, so the demo still sleeps between them.
 # Set the repository variable DEMO_URL to the demo address, e.g. https://example.onrender.com
 name: Keep demo awake
 
@@ -15,6 +16,6 @@ jobs:
     timeout-minutes: 10
     if: ${{ vars.DEMO_URL != '' }}
     steps:
-      # A sleeping demo answers 502 for a minute or more while the JVM starts.
+      # A sleeping demo answers 502 for a minute or more while the container starts.
       - name: Ping health endpoint
         run: curl -fsS --retry 12 --retry-delay 20 --max-time 120 -o /dev/null -w "%{http_code} %{time_total}s\n" "${{ vars.DEMO_URL }}/saglik"
