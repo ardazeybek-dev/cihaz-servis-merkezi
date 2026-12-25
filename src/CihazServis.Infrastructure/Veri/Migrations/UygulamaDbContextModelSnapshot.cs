@@ -615,7 +615,8 @@ namespace CihazServis.Infrastructure.Veri.Migrations
                     b.Property<string>("AdSoyad")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Turkish_CI_AS");
 
                     b.Property<DateTimeOffset>("AydinlatmaOnayZamani")
                         .HasColumnType("datetimeoffset");
@@ -656,7 +657,8 @@ namespace CihazServis.Infrastructure.Veri.Migrations
 
                     b.Property<string>("KurumAdi")
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(200)")
+                        .UseCollation("Turkish_CI_AS");
 
                     b.Property<string>("No")
                         .IsRequired()

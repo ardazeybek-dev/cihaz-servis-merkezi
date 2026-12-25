@@ -10,6 +10,9 @@ public class UygulamaDbContext(DbContextOptions<UygulamaDbContext> options) : Db
     /// <summary>Tüm tablolar bu şemada durur, ana platform veritabanıyla karışmaz.</summary>
     public const string Sema = "servis";
 
+    /// <summary>Büyük-küçük harf ayırmaz, I/ı ve İ/i çiftlerini Türkçe eşler.</summary>
+    public const string TurkceKarsilastirma = "Turkish_CI_AS";
+
     public DbSet<Kurum> Kurumlar => Set<Kurum>();
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
     public DbSet<CihazModeli> CihazModelleri => Set<CihazModeli>();
@@ -48,8 +51,14 @@ public class UygulamaDbContext(DbContextOptions<UygulamaDbContext> options) : Db
             b.Entity<ServisTalebi>().Property(x => x.SurumDamgasi).ValueGeneratedNever().IsConcurrencyToken();
 
             // Denetim kısıtları T-SQL yazılı (LEN, [0-9] kalıbı); aynı kurallar uygulamada da denetlenir.
+            // Turkish_CI_AS SQLite'ta yoktur; aynı aramayı SqliteTurkceArama sağlar.
             foreach (var tur in b.Model.GetEntityTypes())
             {
+                foreach (var ozellik in tur.GetProperties())
+                {
+                    ozellik.SetCollation(null);
+                }
+
                 foreach (var kisit in tur.GetCheckConstraints().ToList())
                 {
                     tur.RemoveCheckConstraint(kisit.ModelName);
