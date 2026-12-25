@@ -4,7 +4,7 @@
 
 Warranty, service and training portal for measuring devices, built with **ASP.NET Core 10 (Razor Pages), MS SQL Server and EF Core** and ready for IIS/Plesk hosting. All data is fictional. The user interface is in Turkish.
 
-**[Live demo](https://cihaz-servis-merkezi.onrender.com)** · [2-minute walkthrough video](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim) · [Türkçe README](README.tr.md)
+**[Live demo](https://cihaz-servis-merkezi.onrender.com)** (free server, the first page can take a minute) · [2-minute walkthrough video](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim) · [Türkçe README](README.tr.md)
 
 [![Walkthrough video](docs/tanitim.jpg)](https://github.com/ardazeybek-dev/cihaz-servis-merkezi/releases/tag/tanitim)
 
