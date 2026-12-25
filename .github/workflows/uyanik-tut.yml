@@ -12,8 +12,9 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     if: ${{ vars.DEMO_URL != '' }}
     steps:
+      # A sleeping demo answers 502 for a minute or more while the JVM starts.
       - name: Ping health endpoint
-        run: curl -fsS --retry 3 --retry-delay 20 --max-time 120 -o /dev/null -w "%{http_code} %{time_total}s\n" "${{ vars.DEMO_URL }}/saglik"
+        run: curl -fsS --retry 12 --retry-delay 20 --max-time 120 -o /dev/null -w "%{http_code} %{time_total}s\n" "${{ vars.DEMO_URL }}/saglik"
