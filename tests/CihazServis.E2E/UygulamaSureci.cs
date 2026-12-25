@@ -81,6 +81,8 @@ public sealed class UygulamaSureci : IAsyncLifetime
             ["Veritabani__DemoVerisi"] = "true",
             ["Hangfire__Etkin"] = "false",
             ["Medya__Klasor"] = medya,
+            // Altı saniyelik imza: oynatıcının imzayı yenilediği 40 saniyelik videoyla sınanabilir.
+            ["Medya__ImzaSuresiDakika"] = "0.1",
             ["HizSiniri__Form__Limit"] = "1000",
             ["HizSiniri__Dogrulama__Limit"] = "1000",
             ["HizSiniri__DurumSorgusu__Limit"] = "1000",

@@ -17,7 +17,11 @@ public sealed record DersDurumu(int DersId, int Sira, string Baslik, string Acik
 public sealed record KursDurumu(int KursId, string Ad, string Aciklama, IReadOnlyList<DersDurumu> Dersler, string? SertifikaNo);
 
 public sealed record OturumBilgisi(
-    Guid OturumId, string OynatmaAdresi, string AltyaziAdresi, double SureSaniye, double EnIleriSaniye, double IzlenenOran, bool Tamamlandi);
+    Guid OturumId, string OynatmaAdresi, string AltyaziAdresi, double SureSaniye, double EnIleriSaniye, double IzlenenOran, bool Tamamlandi, double ImzaSaniye);
+
+public sealed record ImzaIstegi(Guid OturumId);
+
+public sealed record ImzaBilgisi(string Imza);
 
 public sealed record IzlemeBildirimi(Guid OturumId, double Baslangic, double Bitis);
 
@@ -37,6 +41,9 @@ public sealed class EgitimServisi(IUygulamaDbContext db, TimeProvider saat, IMed
 
     /// <summary>Oturumda bildirilen toplam izlemenin, gerçek geçen süreyi aşabileceği en fazla süre.</summary>
     public const double SureToleransSaniye = 3;
+
+    private const string OturumYok = "Bu ders için açık bir oynatma oturumu yok.";
+    private const string BaskaOturum = "Bu eğitim başka bir sekmede ya da cihazda açıldı. Bu penceredeki oynatma durduruldu.";
 
     public async Task<List<KursDurumu>> KurslarAsync(int kullaniciId, CancellationToken ct = default)
     {
@@ -93,7 +100,25 @@ public sealed class EgitimServisi(IUygulamaDbContext db, TimeProvider saat, IMed
             i.AktifOturum.Value,
             $"/medya/{ders.MedyaAnahtari}/master.m3u8?{imza}",
             $"/medya/{ders.MedyaAnahtari}/altyazi.vtt?{imza}",
-            ders.SureSaniye, i.EnIleriSaniye, Oran(i, ders), i.VideoTamamlandi is not null));
+            ders.SureSaniye, i.EnIleriSaniye, Oran(i, ders), i.VideoTamamlandi is not null, imzalayici.Sure.TotalSeconds));
+    }
+
+    /// <summary>
+    /// Açık oturumun video imzasını yeniler. İmza kısa ömürlüdür: yenilenmezse uzun video, önden
+    /// yüklenen kısım bitince yarıda kesilir. Yeni oturum açılmaz, izleme kaydı değişmez.
+    /// </summary>
+    public async Task<Sonuc<ImzaBilgisi>> ImzaYenileAsync(int kullaniciId, int dersId, Guid oturumId, CancellationToken ct = default)
+    {
+        var i = await db.DersIlerlemeleri.AsNoTracking().Include(x => x.Ders)
+            .FirstOrDefaultAsync(x => x.KullaniciId == kullaniciId && x.DersId == dersId, ct);
+        if (i?.AktifOturum is null)
+        {
+            return Sonuc<ImzaBilgisi>.Bulunamadi(OturumYok);
+        }
+
+        return i.AktifOturum == oturumId
+            ? Sonuc<ImzaBilgisi>.Tamam(new ImzaBilgisi(imzalayici.Imzala(i.Ders.MedyaAnahtari, kullaniciId)))
+            : Sonuc<ImzaBilgisi>.Cakisma("baskaOturum", BaskaOturum);
     }
 
     public async Task<Sonuc<IzlemeYaniti>> IzlemeBildirAsync(int kullaniciId, int dersId, IzlemeBildirimi b, CancellationToken ct = default)
@@ -102,13 +127,12 @@ public sealed class EgitimServisi(IUygulamaDbContext db, TimeProvider saat, IMed
             .FirstOrDefaultAsync(x => x.KullaniciId == kullaniciId && x.DersId == dersId, ct);
         if (i?.AktifOturum is null || i.OturumBaslangic is null)
         {
-            return Sonuc<IzlemeYaniti>.Bulunamadi("Bu ders için açık bir oynatma oturumu yok.");
+            return Sonuc<IzlemeYaniti>.Bulunamadi(OturumYok);
         }
 
         if (i.AktifOturum != b.OturumId)
         {
-            return Sonuc<IzlemeYaniti>.Cakisma("baskaOturum",
-                "Bu eğitim başka bir sekmede ya da cihazda açıldı. Bu penceredeki oynatma durduruldu.");
+            return Sonuc<IzlemeYaniti>.Cakisma("baskaOturum", BaskaOturum);
         }
 
         var sure = i.Ders.SureSaniye;
