@@ -16,6 +16,9 @@ namespace CihazServis.Web.Pages;
 [EnableRateLimiting(Politikalar.HizForm)]
 public class GirisModel(IUygulamaDbContext db, IPasswordHasher<Kullanici> hasher) : PageModel
 {
+    /// <summary>Hesap yoksa bununla karşılaştırılır; yoksa hızlı yanıt, e-postanın kayıtlı olmadığını söyler.</summary>
+    private static readonly string BosOzet = new PasswordHasher<Kullanici>().HashPassword(new Kullanici(), Guid.NewGuid().ToString());
+
     [BindProperty, Required(ErrorMessage = "E-posta adresini yazın."), EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi yazın."), Display(Name = "E-posta")]
     public string? Eposta { get; set; }
 
@@ -40,7 +43,8 @@ public class GirisModel(IUygulamaDbContext db, IPasswordHasher<Kullanici> hasher
 
         var eposta = Eposta!.Trim().ToLowerInvariant();
         var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Eposta == eposta, ct);
-        if (k is null || hasher.VerifyHashedPassword(k, k.SifreOzeti, Sifre!) == PasswordVerificationResult.Failed)
+        var sonuc = hasher.VerifyHashedPassword(k ?? new Kullanici(), k?.SifreOzeti ?? BosOzet, Sifre!);
+        if (k is null || sonuc == PasswordVerificationResult.Failed)
         {
             // Hangi bilginin yanlış olduğu söylenmez: hesabın varlığı sızmasın.
             Hatali = true;
