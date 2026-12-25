@@ -65,6 +65,21 @@ public sealed class YonetimTestleri(SqlKonteyner sql) : IAsyncLifetime
         Assert.DoesNotContain("iade kutusunda", ham);
     }
 
+    [Theory]
+    [InlineData("ipek")]
+    [InlineData("sığmaz")]
+    [InlineData("IŞIK")]
+    [InlineData("ışık klin")]
+    public async Task Arama_turkce_buyuk_kucuk_harfe_takilmaz(string aranan)
+    {
+        await _f.VeriAsync(db => db.ServisTalepleri.Where(t => t.No == DemoVeriTohumlayici.DemoTalepAcik)
+            .ExecuteUpdateAsync(g => g.SetProperty(t => t.AdSoyad, "İpek SIĞMAZ").SetProperty(t => t.KurumAdi, "Işık Kliniği")));
+        var c = await Girisli(Personel);
+
+        Assert.Contains($"/yonetim/talep/{DemoVeriTohumlayici.DemoTalepAcik}", await c.GetStringAsync($"/yonetim?arama={Uri.EscapeDataString(aranan)}"));
+        Assert.DoesNotContain($"/yonetim/talep/{DemoVeriTohumlayici.DemoTalepAcik}", await c.GetStringAsync("/yonetim?arama=baskabiri"));
+    }
+
     [Fact]
     public async Task Gecersiz_durum_gecisi_reddedilir()
     {
