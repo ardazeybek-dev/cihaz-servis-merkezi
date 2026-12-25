@@ -136,6 +136,37 @@ public sealed class EgitimTestleri(SqlKonteyner sql) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Imza_acik_oturumda_yenilenir_izleme_kaydi_degismez()
+    {
+        var o = await Oturum(_ders1);
+        _f.Saat.Advance(TimeSpan.FromSeconds(10));
+        await _e.IzlemeAsync(_ders1, o, 0, 10);
+        _f.Saat.Advance(TimeSpan.FromMinutes(6));
+
+        var (durum, j) = await _e.PostAsync($"/api/v1/egitim/dersler/{_ders1}/imza", new { oturumId = o });
+        Assert.Equal(HttpStatusCode.OK, durum);
+        var son = long.Parse(j.GetProperty("imza").GetString()!.Split("&e=")[1].Split('&')[0], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(_f.Saat.GetUtcNow().AddMinutes(5).ToUnixTimeSeconds(), son);
+
+        // Aynı oturum sürer: sonraki bildirim kabul edilir ve kaldığı yerden devam eder.
+        var (izleme, k) = await _e.IzlemeAsync(_ders1, o, 10, 20);
+        Assert.Equal(HttpStatusCode.OK, izleme);
+        Assert.Equal(20, k.GetProperty("enIleriSaniye").GetDouble());
+    }
+
+    [Fact]
+    public async Task Imza_eski_oturuma_ve_acilmamis_derse_verilmez()
+    {
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _e.PostAsync($"/api/v1/egitim/dersler/{_ders2}/imza", new { oturumId = Guid.NewGuid() })).Durum);
+        var ilk = await Oturum(_ders1);
+        await Oturum(_ders1);
+        var (durum, j) = await _e.PostAsync($"/api/v1/egitim/dersler/{_ders1}/imza", new { oturumId = ilk });
+        Assert.Equal(HttpStatusCode.Conflict, durum);
+        Assert.Equal("baskaOturum", j.GetProperty("hata").GetString());
+    }
+
+    [Fact]
     public async Task Kilitli_derse_adres_degistirerek_gecilemez()
     {
         Assert.Equal(HttpStatusCode.Forbidden, (await _e.PostAsync($"/api/v1/egitim/dersler/{_ders2}/oturum")).Durum);

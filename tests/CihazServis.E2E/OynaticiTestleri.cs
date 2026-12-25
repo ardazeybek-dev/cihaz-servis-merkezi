@@ -5,9 +5,14 @@ namespace CihazServis.E2E;
 [Collection(UygulamaKoleksiyonu.Ad)]
 public sealed class OynaticiTestleri(UygulamaSureci app)
 {
-    private static async Task<IPage> OynatAsync(UygulamaSureci app, string kullanici)
+    private static async Task<IPage> OynatAsync(UygulamaSureci app, string kullanici, Func<IPage, Task>? hazirla = null)
     {
         var sayfa = await app.SayfaAsync(kullanici);
+        if (hazirla is not null)
+        {
+            await hazirla(sayfa);
+        }
+
         await sayfa.GotoAsync("/egitim");
         await sayfa.ClickAsync("[data-asama=VideoAcik] a");
         await sayfa.WaitForSelectorAsync("[data-oynatici][data-hazir='1']");
@@ -55,6 +60,26 @@ public sealed class OynaticiTestleri(UygulamaSureci app)
         var kaynaklar = await sayfa.EvaluateAsync<string[]>(
             "() => performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes('/medya/'))");
         Assert.Contains(kaynaklar, k => k.Contains(".ts?u=", StringComparison.Ordinal) && k.Contains("&s=", StringComparison.Ordinal));
+        await sayfa.Context.CloseAsync();
+    }
+
+    [Fact]
+    public async Task Imza_suresi_dolunca_video_kesilmez()
+    {
+        // Yüksek bant genişliği bildirilince hls.js yalnız 30 saniye önden yükler. Son bölümler
+        // ilk imzanın süresi dolduktan sonra istenir, uzun bir videoda olduğu gibi.
+        var sayfa = await OynatAsync(app, "musteri@ornek-spor.test", s => s.RouteAsync("**/master.m3u8*", async r =>
+        {
+            var y = await r.FetchAsync();
+            var liste = System.Text.RegularExpressions.Regex.Replace(await y.TextAsync(), @"BANDWIDTH=\d+", "BANDWIDTH=16000000");
+            await r.FulfillAsync(new() { Response = y, Body = liste });
+        }));
+        await sayfa.EvaluateAsync("() => document.querySelector('video').pause()");
+        await sayfa.WaitForTimeoutAsync(7000);
+        await sayfa.EvaluateAsync("() => document.querySelector('video').play()");
+        await sayfa.WaitForFunctionAsync(
+            "() => { const b = document.querySelector('video').buffered; return b.length > 0 && b.end(b.length - 1) > 39; }", null, new() { Timeout = 30000 });
+        Assert.DoesNotContain("yüklenemedi", await sayfa.Locator("[data-mesaj]").InnerTextAsync(), StringComparison.Ordinal);
         await sayfa.Context.CloseAsync();
     }
 

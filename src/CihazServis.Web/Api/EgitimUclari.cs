@@ -31,6 +31,10 @@ public static partial class ApiUclari
                 Sonucla(await s.OturumBaslatAsync(ctx.User.KullaniciId()!.Value, dersId, ct)))
             .WithSummary("Oynatma oturumu açar, süreli imzalı oynatma adresini döner. Önceki oturum geçersiz olur.");
 
+        egitim.MapPost("/dersler/{dersId:int}/imza", async (int dersId, ImzaIstegi b, EgitimServisi s, HttpContext ctx, CancellationToken ct) =>
+                Sonucla(await s.ImzaYenileAsync(ctx.User.KullaniciId()!.Value, dersId, b.OturumId, ct)))
+            .WithSummary("Açık oturumun video imzasını yeniler. Oynatıcı süre dolmadan çağırır.");
+
         egitim.MapPost("/dersler/{dersId:int}/izleme", async (int dersId, IzlemeBildirimi b, EgitimServisi s, HttpContext ctx, CancellationToken ct) =>
                 Sonucla(await s.IzlemeBildirAsync(ctx.User.KullaniciId()!.Value, dersId, b, ct)))
             .WithSummary("İzlenen aralığı bildirir. İleri atlama ve gerçek süreden hızlı izleme 422 ile reddedilir.");

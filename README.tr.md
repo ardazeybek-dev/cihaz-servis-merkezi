@@ -150,7 +150,7 @@ docker compose up -d --build
 - Uygulanan CSP: satır içi betik ve stil yok, tüm betikler ayrı dosyada.
 - Çerezler `HttpOnly`, `SameSite=Lax`, HTTPS'te `Secure`; tüm formlarda antiforgery.
 - Ekler rastgele adla web kökü dışında saklanır, yalnız personel indirebilir, indirme yanıtında `sandbox` CSP'si var.
-- Video bölümleri 5 dakikalık imzalı adreslerle verilir, oturum açmadan erişilemez.
+- Video bölümleri 5 dakikalık imzalı adreslerle verilir, oturum açmadan erişilemez. Oynatıcı imzayı izleme sürerken yeniler, uzun video kesilmez.
 - Denetim günlüğü ve talep hareketleri tablolarında güncelleme/silme veritabanı tetikleyicisiyle engellenir.
 
 ## Görseller

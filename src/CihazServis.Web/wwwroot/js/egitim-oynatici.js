@@ -28,6 +28,10 @@
   var duzeltiliyor = false;
   var durduruldu = false;
   var kuyruk = Promise.resolve();
+  var imza = "";          // medya adreslerine eklenen süreli imza
+  var imzaZamani = 0;
+  var imzaOmru = 0;       // ms
+  var imzaIstegi = null;
 
   function mesaj(tur, yazi) {
     mesajAlani.textContent = "";
@@ -184,6 +188,60 @@
     }
   }, BILDIRIM_ARALIGI_MS);
 
+  function imzaKaydet(yeni) {
+    imza = yeni;
+    imzaZamani = Date.now();
+  }
+
+  function imzali(adres) {
+    return adres.split("?")[0] + "?" + imza;
+  }
+
+  // İmza ömrünün yarısını geçtiyse yenisini alır. Aynı anda isteyenler tek isteği paylaşır.
+  function imzaTazele() {
+    if (Date.now() - imzaZamani < imzaOmru / 2) {
+      return Promise.resolve();
+    }
+    if (!imzaIstegi) {
+      imzaIstegi = istek("/imza", { oturumId: oturum }).then(function (y) {
+        imzaIstegi = null;
+        if (y.durum === 200) {
+          imzaKaydet(y.veri.imza);
+        } else if (y.durum === 409) {
+          yanitIsle(y);
+        }
+      });
+    }
+    return imzaIstegi;
+  }
+
+  // Safari kendi oynatıcısında istekler araya girilerek imzalanamaz. İmza eskiyince gelen hatada
+  // video taze imzayla yeniden açılır ve kaldığı yerden sürer.
+  function safariOynat(adres) {
+    video.src = adres;
+    video.addEventListener("error", function () {
+      if (durduruldu || Date.now() - imzaZamani < imzaOmru / 2) {
+        if (!durduruldu) {
+          mesaj("hata", "Video yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+        }
+        return;
+      }
+      parcaGonder(sonKonum);
+      var konum = sonKonum;
+      imzaTazele().then(function () {
+        if (durduruldu) {
+          return;
+        }
+        video.addEventListener("loadedmetadata", function () {
+          duzeltiliyor = true;
+          video.currentTime = konum;
+          video.play().catch(function () { });
+        }, { once: true });
+        video.src = imzali(adres);
+      });
+    });
+  }
+
   function kaynakYukle(adres, altyazi) {
     var iz = document.createElement("track");
     iz.kind = "captions";
@@ -202,7 +260,14 @@
     }, { once: true });
 
     if (window.Hls && window.Hls.isSupported()) {
-      var hls = new window.Hls({ capLevelToPlayerSize: true });
+      var hls = new window.Hls({
+        capLevelToPlayerSize: true,
+        xhrSetup: function (xhr, url) {
+          return imzaTazele().then(function () {
+            xhr.open("GET", imzali(url), true);
+          });
+        }
+      });
       hls.on(window.Hls.Events.ERROR, function (_, veri) {
         if (veri.fatal) {
           mesaj("hata", "Video yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
@@ -212,7 +277,7 @@
       hls.attachMedia(video);
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       // iPhone ve iPad'de Safari'nin kendi HLS oynatıcısı kullanılır, aynı olaylar geçerlidir.
-      video.src = adres;
+      safariOynat(adres);
     } else {
       mesaj("hata", "Tarayıcınız bu videoyu oynatamıyor.");
     }
@@ -227,6 +292,8 @@
     enIleri = y.veri.enIleriSaniye;
     tamamlandi = y.veri.tamamlandi;
     ilerlemeGoster(y.veri.izlenenOran);
+    imzaKaydet(y.veri.oynatmaAdresi.split("?")[1]);
+    imzaOmru = y.veri.imzaSaniye * 1000;
     kap.setAttribute("data-hazir", "1");
     kaynakYukle(y.veri.oynatmaAdresi, y.veri.altyaziAdresi);
   });

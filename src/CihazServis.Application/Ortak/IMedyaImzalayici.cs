@@ -6,6 +6,9 @@ namespace CihazServis.Application.Ortak;
 /// </summary>
 public interface IMedyaImzalayici
 {
+    /// <summary>Bir imzanın geçerli kaldığı süre. Oynatıcı imzayı bu süre dolmadan yeniler.</summary>
+    TimeSpan Sure { get; }
+
     /// <summary>Medya adresine eklenecek sorgu dizesini döner (başında ? olmadan).</summary>
     string Imzala(string medyaAnahtari, int kullaniciId);
 

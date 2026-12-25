@@ -18,11 +18,11 @@ public sealed class HmacMedyaImzalayici(IConfiguration config, TimeProvider saat
             ? a
             : throw new InvalidOperationException("Guvenlik:MedyaImzaAnahtari en az 16 karakter olmalı."));
 
-    private readonly TimeSpan _sure = TimeSpan.FromMinutes(config.GetValue("Medya:ImzaSuresiDakika", 5));
+    public TimeSpan Sure { get; } = TimeSpan.FromMinutes(config.GetValue("Medya:ImzaSuresiDakika", 5.0));
 
     public string Imzala(string medyaAnahtari, int kullaniciId)
     {
-        var bitis = saat.GetUtcNow().Add(_sure).ToUnixTimeSeconds();
+        var bitis = saat.GetUtcNow().Add(Sure).ToUnixTimeSeconds();
         return string.Create(CultureInfo.InvariantCulture, $"u={kullaniciId}&e={bitis}&s={Hesapla(medyaAnahtari, kullaniciId, bitis)}");
     }
 
