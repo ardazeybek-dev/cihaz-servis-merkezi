@@ -152,11 +152,18 @@ public static class Telefon
     public static string? Normalize(string? girdi)
     {
         var rakam = string.Concat((girdi ?? "").Where(char.IsAsciiDigit));
-        if (rakam.Length == 12 && rakam.StartsWith("90", StringComparison.Ordinal))
+        if (rakam.StartsWith("0090", StringComparison.Ordinal))
         {
             rakam = rakam[2..];
         }
-        else if (rakam.Length == 11 && rakam[0] == '0')
+
+        // "+90 (0555) ..." yazımında ülke kodundan sonra baştaki 0 da kalır.
+        if (rakam.Length is 12 or 13 && rakam.StartsWith("90", StringComparison.Ordinal))
+        {
+            rakam = rakam[2..];
+        }
+
+        if (rakam.Length == 11 && rakam[0] == '0')
         {
             rakam = rakam[1..];
         }

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using CihazServis.Application.Ortak;
+using CihazServis.Application.Servis;
 using CihazServis.Application.Varliklar;
 using Microsoft.EntityFrameworkCore;
 
@@ -88,7 +89,7 @@ public sealed class DogrulamaServisi(IUygulamaDbContext db, TimeProvider saat, I
             return Bulunamadi(seri);
         }
 
-        var bugun = DateOnly.FromDateTime(saat.GetUtcNow().UtcDateTime);
+        var bugun = TurkiyeSaati.Bugun(saat.GetUtcNow());
         var bitis = GarantiBitisi(cihaz.KurulumTarihi, cihaz.GarantiBitis, cihaz.Model.VarsayilanGarantiAy);
         var kalan = bitis.DayNumber - bugun.DayNumber;
         var durum = kalan < 0 ? GarantiDurumu.Bitti : kalan <= YakindaBitiyorGun ? GarantiDurumu.YakindaBitiyor : GarantiDurumu.DevamEdiyor;
