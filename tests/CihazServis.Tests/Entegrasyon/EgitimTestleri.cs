@@ -83,6 +83,36 @@ public sealed class EgitimTestleri(SqlKonteyner sql) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Oturum_yenileyerek_video_atlanamaz()
+    {
+        // Her oturum 3 sn'lik tolerans tanır. Saat hiç ilerlemeden oturum yenileyen biri
+        // bu toleransı biriktirip videoyu izlemeden bitirememeli.
+        var reddedildi = false;
+        for (var t = 0; t < 40 && !reddedildi; t += 3)
+        {
+            var o = await Oturum(_ders1);
+            reddedildi = (await _e.IzlemeAsync(_ders1, o, t, Math.Min(t + 3, 40))).Durum == HttpStatusCode.UnprocessableEntity;
+        }
+
+        Assert.True(reddedildi);
+        var i = await _f.VeriAsync(db => db.DersIlerlemeleri.SingleAsync(x => x.DersId == _ders1));
+        Assert.Null(i.VideoTamamlandi);
+    }
+
+    [Fact]
+    public async Task Sayfa_yenilemek_gercek_izleyeni_engellemez()
+    {
+        for (var t = 0; t < 40; t += 10)
+        {
+            var o = await Oturum(_ders1);
+            _f.Saat.Advance(TimeSpan.FromSeconds(10));
+            Assert.Equal(HttpStatusCode.OK, (await _e.IzlemeAsync(_ders1, o, t, t + 10)).Durum);
+        }
+
+        Assert.NotNull((await _f.VeriAsync(db => db.DersIlerlemeleri.SingleAsync(x => x.DersId == _ders1))).VideoTamamlandi);
+    }
+
+    [Fact]
     public async Task Geri_sarip_tekrar_izlemek_serbesttir()
     {
         var o = await Oturum(_ders1);
@@ -176,6 +206,21 @@ public sealed class EgitimTestleri(SqlKonteyner sql) : IAsyncLifetime
         var ilerleme = await _f.VeriAsync(db => db.DersIlerlemeleri.SingleAsync(x => x.DersId == _ders1));
         Assert.Equal(0, ilerleme.IzlenenSaniye);
         Assert.Equal(1, ilerleme.Dongu);
+    }
+
+    [Fact]
+    public async Task Ayni_denemeye_eszamanli_cevaplarin_yalniz_biri_sayilir()
+    {
+        await _e.VideoyuIzleAsync(_ders1);
+        var q = await _e.QuizAsync(_ders1);
+        var yol = $"/api/v1/egitim/quiz/{q.GetProperty("denemeId").GetGuid()}/cevap";
+
+        // Tek hakla birçok cevap denemek: istekler aynı anda gelse de yalnız biri değerlendirilir.
+        var durumlar = (await Task.WhenAll(Enumerable.Range(0, 12)
+            .Select(_ => _e.PostAsync(yol, new { cevaplar = new Dictionary<string, int>() })))).Select(x => x.Durum).ToList();
+
+        Assert.Equal(1, durumlar.Count(d => d == HttpStatusCode.OK));
+        Assert.All(durumlar.Where(d => d != HttpStatusCode.OK), d => Assert.Equal(HttpStatusCode.Conflict, d));
     }
 
     [Fact]

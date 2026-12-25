@@ -17,6 +17,14 @@ public sealed class IsGunuTakvimiTestleri
         => Assert.Equal(DateOnly.Parse(beklenen), IsGunuTakvimi.Ekle(DateOnly.Parse(bas), gun));
 
     [Theory]
+    [InlineData("2027-03-08", 1, "2027-03-12")] // Ramazan Bayramı 9-11 Mart
+    [InlineData("2027-05-14", 1, "2027-05-20")] // Kurban Bayramı 16-19 Mayıs, son gün 19 Mayıs'la aynı
+    [InlineData("2026-05-25", 1, "2026-05-26")] // Arife yarım gün, iş günü sayılır
+    [InlineData("2026-05-26", 1, "2026-06-01")] // Kurban Bayramı 27-30 Mayıs + hafta sonu
+    public void Dini_bayramlar_atlanir(string bas, int gun, string beklenen)
+        => Assert.Equal(DateOnly.Parse(beklenen), IsGunuTakvimi.Ekle(DateOnly.Parse(bas), gun));
+
+    [Theory]
     [InlineData("2026-11-23", 1, "2026-11-20")] // Pazartesi - 1 = Cuma
     [InlineData("2026-11-20", 8, "2026-11-10")]
     [InlineData("2026-10-30", 1, "2026-10-28")] // 29 Ekim atlanır
@@ -104,6 +112,18 @@ public sealed class TalepBicimTestleri
     [InlineData("C:\\Users\\x\\foto.jpg", "foto.jpg")]
     [InlineData("a\"<b>.png", "ab.png")]
     public void Dosya_adi_yoldan_arindirilir(string girdi, string beklenen) => Assert.Equal(beklenen, ServisTalebiServisi.GuvenliAd(girdi));
+
+    [Fact]
+    public void Uzun_dosya_adi_uzantisi_korunarak_kisalir()
+    {
+        var ad = ServisTalebiServisi.GuvenliAd(new string('a', 200) + ".pdf");
+        Assert.Equal(120, ad.Length);
+        Assert.EndsWith(".pdf", ad, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Uzantisi_sinirdan_uzun_dosya_adi_da_kisalir()
+        => Assert.Equal(120, ServisTalebiServisi.GuvenliAd("foto." + new string('x', 300)).Length);
 }
 
 public sealed class DosyaImzasiTestleri
